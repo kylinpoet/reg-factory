@@ -1,4 +1,95 @@
 ﻿# 更新日志
+## 2026-10-14 - 2.1.2（K12 协议重登与 Team 重新授权）
+
+**K12 工作台**
+- 集成 reauth-web 协议登录和本地 TOTP，展示逐账号步骤及套餐，复用 K12 网络出口、并发和超时配置。
+- 支持读取多个 Sub2API JSON 文件，本地转换为 CPA、Sub2 合并/单独文件和 Cockpit；多账号自动打包 ZIP。
+- 新增可选上游卡密兑换、匿名访问统计和最近 7 天访问数据。
+- 任务结果及账号凭据只在内存中保留，默认 6 小时后清理；服务重启后失效。专用代理和上游密钥支持保存、清除及 K12 备份恢复，配置接口隐藏原文。
+- 保留上游 MIT 许可、来源版本和本地修改说明；Windows 便携包纳入新模块及前端资源。
+
+**Plus / Team 重新授权**
+- 支持读取 Sub2API 导出中的邮箱、密码、2FA 和邮箱取件资料，区分 OpenAI 与 Microsoft Graph refresh token。
+- 重新导入时重新登录，选择指定或唯一 Team 工作区，从新 token 修正套餐及工作区信息。
+- 只有新凭据匹配账号、目标工作区且属于付费套餐时，才原位更新已有 Sub2API 账号；保留现有运营配置。
+- Outlook Graph 凭据失效时，支持用主密码及备用账号密码通过浏览器取件。
+
+**验证与发布**
+- 全量 Python 测试：725 项通过；主 WebUI 和 K12 JavaScript 语法检查通过。
+- 补齐 K12 API、TOTP、格式转换、上游兑换及并发测试，完成桌面/手机页面验证。
+- 发布脚本增加 K12 两个 JavaScript 入口的语法检查；并发流程测试隔离浏览器清理。
+- 真实账号登录和实际上游兑换未联网实测。
+
+## 2026-09-15 - 2.1.1（Claude 协议注册优化）
+
+**Claude 注册协议**
+- 新增 ClaudeX 风格 HTTP 注册协议，可通过 `CLAUDE_REGISTRATION_PROTOCOL=http` 或 `--protocol http` 使用。
+- Claude 协议头默认保持 ClaudeX 当前实现的 `anthropic-client-version=1.0.0`，并支持 `.env`、CLI、全流程和 WebUI 统一覆盖。
+- 按账号稳定生成协议身份标识和浏览器资料，减少同一账号跨请求身份漂移。
+- Magic link 提取兼容 HTML 转义和 URL 编码邮件内容。
+
+**验证与打包**
+- 新增 Claude HTTP 协议回归测试及打包入口依赖。
+- 完善 Outlook Graph 授权专用 HTTP/浏览器切换流程。
+## 2026-08-31 - 2.1.0（K12 独立服务完善）
+
+**Codex K12 新实现**
+- 新建独立 `k12/` Python/FastAPI 服务与原生前端，不复用旧 `codex_k12` 应用代码或数据模型。
+- K12 保持独立端口 `8806`、独立配置、独立任务队列和独立 `runtime/k12` 数据目录；主 WebUI 只负责检测、启动、停止和打开入口。
+- 复用项目已有邮箱解析、浏览器、OAuth、Sub2API、代理和任务执行基础能力，支持邮箱导入、Workspace request/accept、批量任务、取消和日志查看。
+- 新增独立启动脚本 `start_k12.bat` / `start_k12.sh`。
+- 修复主面板 K12 状态长期显示“检测中”：K12 状态与主服务状态独立轮询，并刷新静态资源版本，避免旧缓存阻塞状态更新。
+- 补齐运行摘要、主邮箱池同步、邮箱删除/拆分、数据导入导出、AT 测活、任务重试、取消、删除和失败清理。
+- 完善配置持久化、Sub2API 凭据透传、任务结果回填、并发控制和便携包独立启动入口。
+- Outlook 入口改为仅执行 Microsoft Graph OAuth 授权：支持批量 `email----password`（兼容连续短横线），不再调用账号解锁/按住验证流程。
+- WebUI 支持直接粘贴批量账号，密码只写入受保护的临时文件，任务结束后自动删除。
+
+**验证**
+- Python 全量测试：641 passed。
+- K12 服务健康检查、配置读写、邮箱导入和静态前端接口验证通过。
+- WebUI JavaScript 语法检查通过。
+
+**增强验证**
+- K12 健康、摘要、配置、邮箱、任务和数据 API 验证通过。
+- ZIP 完整性测试通过。
+
+## 2026-08-28 - 2.0.8
+
+**GoPay 钱包支付**
+- 将 GoPay/Gojek 注册、余额查询和 Midtrans 支付协议核心隔离到 `vendor/gopay_engine/`，运行凭据统一写入 `runtime/gopay/`。
+- Plus 协议支付新增 GoPay 钱包执行器，从本地钱包池自动选择账号完成 Midtrans 支付；钱包池提供注册、登录、余额、号码和 OTP 管理。
+- 新增 GoPay 本地 API，并对响应中的 PIN、代理口令和 token 做脱敏；真实支付和批量删除要求显式确认。
+
+**注册与网络稳定性**
+- Claude 支持 Google OAuth、企业/教育邮箱批量导入，以及 2FA、Passkey 和 CAPTCHA 的人工接管。
+- GitHub 注册增加独立出口配置、页面完整性/限制诊断、原生国家选择和验证码处理改进。
+- ChatGPT/Codex 邮箱接码支持同一号码连续接收多个 OTP，并完善 iCloud OpenAI 接码邮箱流程。
+
+**WebUI 与打包**
+- Plus 支付面板整合 GoPay 钱包池和批量协议支付；补充配置、API、CLI 和使用文档。
+- 发布包纳入 GoPay 协议资源及 `tls_client` 运行时依赖，并加强敏感运行数据排除检查。
+
+**验证**
+- Python 全量测试：638 passed。
+- WebUI JavaScript 语法检查通过。
+
+## 2026-08-25 - GoPay 钱包执行器集成
+
+- 将 GoPay/Gojek 注册、余额查询和 Midtrans 支付协议核心隔离到 `vendor/gopay_engine/`，运行凭据统一写入 `runtime/gopay/`。
+- 现有 Plus 协议支付系统新增 `gopay_wallet` 执行器：提取 Midtrans 链接后自动选择本地 GoPay 账号支付，复用同一资格门控、任务日志和报告。
+- GoPay 账号、共享号码池、SMSBower、批量注册/登录与 OTP 管理收进 Plus 支付区的钱包池弹窗，不再保留独立导航和第二套支付入口。
+- 新增 `/api/gopay/*` 本地 API；响应剔除 PIN、代理口令和 token，真实支付与批量删除均要求显式确认。
+- 共享号码池支持同一注册流程连续接收多个 OTP，并保留现有 ChatGPT/Codex 接码行为。
+
+## 2026-08-23 - Claude Google OAuth 与企业/教育邮箱批量导入
+
+- Claude 注册新增 `--auth-mode google`，通过 Claude 登录页的 Google OAuth 完成授权；Google 密码可由导入记录提供，也可留空后在浏览器人工输入。
+- Google 账号遇到 2FA、Passkey 或 CAPTCHA 时支持 `--google-manual-timeout` 人工接管，不绕过 Google 安全校验。
+- Claude `--emails` 批量文件统一复用邮箱记录解析器，支持 `email----password`、JSON、分隔符变体及 `.edu`/`.ac.uk` 等企业教育域名。
+- `register_three_platforms.py`、`run_full_flow.py` 和 WebUI schema 透传 Claude Google 登录参数。
+
+**验证**
+- Claude/邮箱/schema 回归测试 60 项通过。
 
 ## 2026-08-22 - 2.0.7
 

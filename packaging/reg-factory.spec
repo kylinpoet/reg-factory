@@ -11,6 +11,7 @@ TASK_FILES = [
     "oauth_codex.py",
     "register_chatgpt.py",
     "register_grok_http.py",
+    "register_claude_http.py",
     "register_grok.py",
     "register_kiro.py",
     "register.py",
@@ -21,11 +22,14 @@ TASK_FILES = [
     "register_outlook_standalone.py",
     "tools/extract_graph_tokens.py",
     "tools/import_plus_codex.py",
+    "tools/authorize_outlook.py",
     "tools/run_protocol_payment_batch.py",
     "tools/upload_tokens.py",
     "tools/export_chatgpt2api.py",
     "tools/export_accounts.py",
     "tools/export_kiro_credentials.py",
+    "k12/server.py",
+    "k12/workspace.py",
 ]
 
 datas = [
@@ -35,21 +39,39 @@ datas = [
     (str(ROOT / "webui" / "static"), "webui/static"),
     (str(ROOT / "assets"), "assets"),
     (str(ROOT / "common" / "bundled_browser_helper.py"), "common"),
+    (str(ROOT / "vendor" / "gopay_engine"), "vendor/gopay_engine"),
+    (str(ROOT / "k12" / "static"), "k12/static"),
+    (str(ROOT / "vendor" / "reauth_web" / "LICENSE"), "vendor/reauth_web"),
+    (str(ROOT / "vendor" / "reauth_web" / "NOTICE"), "vendor/reauth_web"),
 ]
 datas.extend((str(ROOT / item), str(Path(item).parent)) for item in TASK_FILES)
 
 playwright_datas, playwright_binaries, playwright_hidden = collect_all("playwright")
 datas.extend(playwright_datas)
+tls_datas, tls_binaries, tls_hidden = collect_all("tls_client")
+tls_runtime_name = "tls-client-64.dll"
+tls_datas = [
+    item for item in tls_datas
+    if "dependencies" not in Path(item[0]).parts
+    or Path(item[0]).name in {"__init__.py", tls_runtime_name}
+]
+tls_binaries = [item for item in tls_binaries if Path(item[0]).name == tls_runtime_name]
+datas.extend(tls_datas)
+cloak_datas, cloak_binaries, cloak_hidden = collect_all("cloakbrowser")
+datas.extend(cloak_datas)
 
-hiddenimports = playwright_hidden + [
+hiddenimports = playwright_hidden + tls_hidden + [
+    "sqlite3",
     "webui.server",
     "webui.scripts",
     "run_full_flow",
     "register_three_platforms",
     "oauth_codex",
     "tools.import_plus_codex",
+    "tools.authorize_outlook",
     "register_chatgpt",
     "register_grok_http",
+    "register_claude_http",
     "register_grok",
     "register_kiro",
     "register",
@@ -58,14 +80,18 @@ hiddenimports = playwright_hidden + [
     "unlock_outlook",
     "mailbox_broker",
     "register_outlook_standalone",
+    "common.cloak_browser",
+    "k12.server",
+    "k12.workspace",
 ]
-for package in ("common", "vision_solver", "xconsole_client"):
+hiddenimports.extend(cloak_hidden)
+for package in ("common", "vision_solver", "xconsole_client", "k12", "vendor.reauth_web"):
     hiddenimports.extend(collect_submodules(package))
 
 a = Analysis(
     [str(ROOT / "scripts" / "reg-factory-server.py")],
     pathex=[str(ROOT)],
-    binaries=playwright_binaries,
+    binaries=playwright_binaries + tls_binaries + cloak_binaries,
     datas=datas,
     hiddenimports=sorted(set(hiddenimports)),
     hookspath=[],
