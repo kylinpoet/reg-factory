@@ -80,7 +80,7 @@ class ChatGPTFlowTests(unittest.TestCase):
         )
         fallback.assert_not_called()
 
-    def test_chatgpt_icloud_mailbox_uses_cheap_submail(self):
+    def test_chatgpt_icloud_mailbox_uses_openai_code_mailbox(self):
         with patch.object(
             register_chatgpt,
             "create_mailbox",
@@ -89,7 +89,9 @@ class ChatGPTFlowTests(unittest.TestCase):
             mailbox = register_chatgpt.create_chatgpt_icloud_mailbox()
 
         self.assertEqual(mailbox["email"], "code@example.com")
-        create.assert_called_once_with(provider="icloud", mail_type="icloud")
+        create.assert_called_once_with(
+            provider="icloud", mail_type="icloud-code", service="openai"
+        )
 
     def test_chatgpt_remail_mailbox_uses_generic_provider(self):
         with patch.object(
@@ -1445,7 +1447,8 @@ class ChatGPTFlowTests(unittest.TestCase):
             return 0
 
         with patch.object(run_full_flow, "stage_emails", return_value=accounts), \
-                patch.object(run_full_flow, "stage_platforms", side_effect=capture):
+                patch.object(run_full_flow, "stage_platforms", side_effect=capture), \
+                patch.object(run_full_flow, "_cleanup_active_profiles"):
             results = run_full_flow.run_wave(args, {}, 2)
 
         self.assertEqual({result[0] for result in results}, {0})
